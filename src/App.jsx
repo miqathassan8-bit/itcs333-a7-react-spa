@@ -1,13 +1,57 @@
-// ITCS333 A7 starter — root component.
-// Build your app here (or split into components in src/components/).
-// The API base is /api/items (mocked in tests and in dev via src/mocks).
+// src/App.jsx
+import { useEffect, useState } from 'react';
+import { fetchItems, createItem } from './api';
+import ItemList from './components/ItemList';
+import ItemDetail from './components/ItemDetail';
+import ItemForm from './components/ItemForm';
 
 export default function App() {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selected, setSelected] = useState(null);
+
+  // Load items from the API
+  async function loadItems() {
+    try {
+      setError(null);
+      let data = await fetchItems();
+      setItems(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Run once when the page loads
+  useEffect(() => {
+    loadItems();
+  }, []);
+
+  // Add item, then show it in the list
+  async function handleAdd(item) {
+    let created = await createItem(item);
+    setItems((prev) => [...prev, created]);
+  }
+
+  if (loading) {
+    return <p role="status">Loading...</p>;
+  }
+
+  if (error) {
+    return <p role="alert">Error: {error}</p>;
+  }
+
+  if (selected) {
+    return <ItemDetail item={selected} onBack={() => setSelected(null)} />;
+  }
+
   return (
-    <div>
+    <main>
       <h1>Items</h1>
-      {/* TODO: list view, detail view, add-form, loading & error states */}
-      <p>TODO: implement the Items app (see README).</p>
-    </div>
+      <ItemList items={items} onSelect={setSelected} />
+      <ItemForm onAdd={handleAdd} />
+    </main>
   );
 }
